@@ -1,27 +1,24 @@
 <Solution>
     <Configurations>
-        <Platform Name="Any CPU"/>
-        <Platform Name="ARM"/>
-        <Platform Name="ARM64"/>
-        <Platform Name="x64"/>
-        <Platform Name="x86"/>
+        <Platform Name="Any CPU" />
+        <Platform Name="ARM" />
+        <Platform Name="ARM64" />
+        <Platform Name="x64" />
+        <Platform Name="x86" />
     </Configurations>
     <Folder Name="/Solution Items/">
-        <File Path=".editorconfig"/>
-        <File Path=".gitignore"/>
-        <File Path=".mcp.json"/>
-        <File Path="Directory.Build.props"/>
-        <File Path="global.json"/>
-        <File Path="qodana.yaml"/>
-        <File Path="README.md"/>
+        <File Path=".editorconfig" />
+        <File Path=".gitignore" />
+        <File Path=".mcp.json" />
+        <File Path="Directory.Build.props" />
+        <File Path="global.json" />
+        <File Path="qodana.yaml" />
+        <File Path="README.md" />
     </Folder>
     <Folder Name="/src/">
-        <Project Path="src/FatturaFacile.Application/FatturaFacile.Application.csproj"/>
-        <Project Path="src/FatturaFacile.Domain/FatturaFacile.Domain.csproj"/>
-        <Project Path="src/FatturaFacile.Infrastructure/FatturaFacile.Infrastructure.csproj"/>
-        <Project Path="src/FatturaFacile.Wpf/FatturaFacile.Wpf.csproj"/>
+        <Project Path="src/FatturaFacile.Wpf/FatturaFacile.Wpf.csproj" />
     </Folder>
     <Folder Name="/tests/">
-        <Project Path="tests/FatturaFacile.UnitTests/FatturaFacile.UnitTests.csproj"/>
+        <Project Path="tests/FatturaFacile.UnitTests/FatturaFacile.UnitTests.csproj" />
     </Folder>
 </Solution>

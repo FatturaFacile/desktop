@@ -10,13 +10,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\FatturaFacile.Domain\FatturaFacile.Domain.csproj" />
-    <ProjectReference Include="..\..\src\FatturaFacile.Application\FatturaFacile.Application.csproj" />
-    <ProjectReference Include="..\..\src\FatturaFacile.Infrastructure\FatturaFacile.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\FatturaFacile.Wpf\FatturaFacile.Wpf.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+      <PackageReference Include="FatturaFacile.Domain" Version="*" />
+      <PackageReference Include="FatturaFacile.Application" Version="*" />
+      <PackageReference Include="FatturaFacile.Infrastructure" Version="*" />
+
     <PackageReference Include="coverlet.collector" Version="10.1.1">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
