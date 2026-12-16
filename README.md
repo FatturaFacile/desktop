@@ -544,7 +544,6 @@ dotnet format
 | Repository | Relation |
 | :--- | :--- |
 | [`web-api`](https://github.com/FatturaFacile/web-api) | Backend API used for optional synchronization and the ERP Copilot |
-| [`database`](https://github.com/FatturaFacile/database) | Reference relational schema of the platform |
 | [`web-frontend`](https://github.com/FatturaFacile/web-frontend) | Web client |
 | [`FatturaFacile`](https://github.com/FatturaFacile/FatturaFacile) | Organization overview and repository map |
 
