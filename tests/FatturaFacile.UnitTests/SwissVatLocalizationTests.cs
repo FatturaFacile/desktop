@@ -43,7 +43,7 @@ public sealed partial class SwissVatLocalizationTests
             Assert.Equal(italian.Keys.Order(StringComparer.Ordinal), other.Keys.Order(StringComparer.Ordinal));
             foreach (var (key, value) in other)
             {
-                Assert.False(string.IsNullOrWhiteSpace(value), string.Concat(file, ": ", key));
+                Assert.False(string.IsNullOrWhiteSpace(value), $"{file}: {key}");
                 Assert.Equal(Placeholders(italian[key]), Placeholders(value));
             }
         }
@@ -58,7 +58,7 @@ public sealed partial class SwissVatLocalizationTests
         List<string> keys = ["Nav_SwissVat", "SwissVat_Quad_Passed", "SwissVat_Quad_Failed"];
         for (var i = 1; i <= 9; i++)
         {
-            keys.Add(string.Concat("SwissVat_Quad_Q", i.ToString(CultureInfo.InvariantCulture)));
+            keys.Add($"SwissVat_Quad_Q{i.ToString(CultureInfo.InvariantCulture)}");
         }
 
         keys.AddRange(
@@ -72,7 +72,7 @@ public sealed partial class SwissVatLocalizationTests
             var strings = Read(file);
             foreach (var key in keys)
             {
-                Assert.True(strings.ContainsKey(key), string.Concat(file, ": ", key));
+                Assert.True(strings.ContainsKey(key), $"{file}: {key}");
             }
         }
     }
@@ -95,7 +95,7 @@ public sealed partial class SwissVatLocalizationTests
             var strings = Read(file);
             foreach (var key in used)
             {
-                Assert.True(strings.ContainsKey(key), string.Concat(file, ": ", key));
+                Assert.True(strings.ContainsKey(key), $"{file}: {key}");
             }
         }
     }
@@ -117,7 +117,7 @@ public sealed partial class SwissVatLocalizationTests
 
         var resolved = service["SwissVat_Title"];
         Assert.False(string.IsNullOrWhiteSpace(resolved));
-        Assert.NotEqual("SwissVat_Title", resolved);
+        Assert.False(string.Equals("SwissVat_Title", resolved, StringComparison.Ordinal));
     }
 
     private static string Placeholders(string value) =>

@@ -25,7 +25,7 @@ public sealed class SuisseTaxXmlAndXsdTests
             Method: SwissVatMethod.Effective,
             ConsiderationBasis: SwissVatConsiderationBasis.Agreed,
             SalesLines: [new SwissVatSaleLineInput(10000m, 8.10m, AfcBox: "303")],
-            PurchaseLines: [new SwissVatPurchaseLineInput(1000m, 81m, "400", true)],
+            PurchaseLines: [new SwissVatPurchaseLineInput(1000m, 81m)],
             BezugsteuerEntries: []);
 
         var calc = SwissVatCalculator.Calculate(input);

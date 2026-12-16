@@ -99,7 +99,7 @@ public sealed class AccountingTemplateEngineTests
 
         foreach (var template in BuiltInTemplates.All("en"))
         {
-            var accounts = template.AccountKeys.ToDictionary(k => k, _ => Receivable.Code, StringComparer.Ordinal);
+            var accounts = template.GetAccountKeys().ToDictionary(k => k, _ => Receivable.Code, StringComparer.Ordinal);
             var preview = TemplateEngine.Preview(template, new TemplateInput(100m, template.NeedsRate ? 8.1m : null, accounts), Chart);
 
             Assert.True(preview.IsBalanced, template.Code);

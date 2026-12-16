@@ -147,7 +147,7 @@ public sealed class LedgerApiMapperTests
         Assert.True(template.IsSystem);
         var definition = TemplateParser.ToDefinition(template, "de");
         Assert.Equal("Verkauf", definition.Name);
-        Assert.Equal(["rev"], definition.AccountKeys);
+        Assert.Equal(["rev"], definition.GetAccountKeys());
     }
 
     /// <summary>

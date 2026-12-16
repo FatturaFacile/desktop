@@ -33,6 +33,8 @@ internal sealed partial class SwissVatViewModel : ObservableObject
     private readonly ISwissVatApiClient _apiClient;
     private readonly ILocalizationService _localization;
     private readonly IFileDialogService _fileDialog;
+    private readonly List<BezugsteuerEntryDto> _bezugsteuerEntries = [];
+    private readonly List<InputTaxAdjustmentDto> _adjustments = [];
 
     [ObservableProperty]
     private bool _isBusy;
@@ -128,8 +130,6 @@ internal sealed partial class SwissVatViewModel : ObservableObject
     private bool _adjustmentIsRealEstate;
 
     private SwissVatCalculationResult? _lastResult;
-    private readonly List<BezugsteuerEntryDto> _bezugsteuerEntries = [];
-    private readonly List<InputTaxAdjustmentDto> _adjustments = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SwissVatViewModel"/> class.
@@ -297,7 +297,7 @@ internal sealed partial class SwissVatViewModel : ObservableObject
         }
 
         List<SwissVatPurchaseLineInput> purchases = SampleInputVat > 0m
-            ? [new SwissVatPurchaseLineInput(0m, SampleInputVat, "400", true)]
+            ? [new SwissVatPurchaseLineInput(0m, SampleInputVat)]
             : [];
 
         var box410 = _adjustments.Where(static a => string.Equals(a.AfcBox, "410", StringComparison.Ordinal)).Sum(static a => a.AdjustmentAmountChf);
@@ -316,8 +316,7 @@ internal sealed partial class SwissVatViewModel : ObservableObject
             AdjustmentsBox415: box415,
             AdjustmentsBox420: box420,
             SssRatePrimary: SssPrimaryRate,
-            SssRateSecondary: SssSecondaryRate > 0m ? SssSecondaryRate : null,
-            UseCommercial005Rounding: true);
+            SssRateSecondary: SssSecondaryRate > 0m ? SssSecondaryRate : null);
 
         var pendingCount = _bezugsteuerEntries.Count(static b => b.Status == BezugsteuerStatus.Detected);
         var outcome = await _sender.Send(new CalculateSwissVatReturnCommand(input, UidMwst, pendingCount), CancellationToken.None).ConfigureAwait(true);
@@ -440,8 +439,7 @@ internal sealed partial class SwissVatViewModel : ObservableObject
                 AdjustmentOriginalCost,
                 8.10m,
                 AdjustmentYearsElapsed,
-                AdjustmentIsRealEstate,
-                100m),
+                AdjustmentIsRealEstate),
             CancellationToken.None).ConfigureAwait(true);
 
         _adjustments.Add(dto);
@@ -470,13 +468,14 @@ internal sealed partial class SwissVatViewModel : ObservableObject
             await CalculateAsync().ConfigureAwait(true);
         }
 
-        if (_lastResult is null)
+        var calculation = _lastResult;
+        if (calculation is null)
         {
             return;
         }
 
         var outcome = await _sender.Send(
-            new ValidateSuisseTaxXmlCommand(_lastResult, UidMwst, CompanyName, 0),
+            new ValidateSuisseTaxXmlCommand(calculation, UidMwst, CompanyName),
             CancellationToken.None).ConfigureAwait(true);
 
         if (!outcome.Validation.Valid)
@@ -485,7 +484,7 @@ internal sealed partial class SwissVatViewModel : ObservableObject
             return;
         }
 
-        var defaultFileName = $"suissetax-ech0217-{Year}-P{PeriodNumber}.xml";
+        var defaultFileName = string.Create(CultureInfo.InvariantCulture, $"suissetax-ech0217-{Year}-P{PeriodNumber}.xml");
         var path = _fileDialog.ShowSaveFile(
             _localization["SwissVat_ExportXml"],
             "XML Files (*.xml)|*.xml",
@@ -515,12 +514,12 @@ internal sealed partial class SwissVatViewModel : ObservableObject
             SwissVatFrequency.Semiannual => (
                 new DateOnly(year, period == 2 ? 7 : 1, 1),
                 new DateOnly(year, period == 2 ? 12 : 6, period == 2 ? 31 : 30),
-                $"{year}-S{Math.Clamp(period, 1, 2)}"),
+                string.Create(CultureInfo.InvariantCulture, $"{year}-S{Math.Clamp(period, 1, 2)}")),
             SwissVatFrequency.Monthly => (
                 new DateOnly(year, Math.Clamp(period, 1, 12), 1),
                 new DateOnly(year, Math.Clamp(period, 1, 12), DateTime.DaysInMonth(year, Math.Clamp(period, 1, 12))),
-                $"{year}-{Math.Clamp(period, 1, 12):00}"),
-            _ => ResolveQuarter(year, Math.Clamp(period, 1, 4)),
+                string.Create(CultureInfo.InvariantCulture, $"{year}-{Math.Clamp(period, 1, 12):00}")),
+            SwissVatFrequency.Quarterly or _ => ResolveQuarter(year, Math.Clamp(period, 1, 4)),
         };
     }
 
@@ -529,6 +528,6 @@ internal sealed partial class SwissVatViewModel : ObservableObject
         var startMonth = ((quarter - 1) * 3) + 1;
         var from = new DateOnly(year, startMonth, 1);
         var to = from.AddMonths(3).AddDays(-1);
-        return (from, to, $"{year}-Q{quarter}");
+        return (from, to, string.Create(CultureInfo.InvariantCulture, $"{year}-Q{quarter}"));
     }
 }

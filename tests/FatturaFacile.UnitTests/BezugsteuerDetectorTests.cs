@@ -41,6 +41,8 @@ public sealed class BezugsteuerDetectorTests
     /// <summary>
     /// Verifies domestic CH and Liechtenstein LI suppliers are exempt from Bezugsteuer.
     /// </summary>
+    /// <param name="country">Supplier country code.</param>
+    /// <param name="chargedVat">VAT already charged on invoice.</param>
     [Theory]
     [InlineData("CH", 0)]
     [InlineData("LI", 0)]
