@@ -39,7 +39,7 @@ public sealed class InputTaxAdjustmentCalculatorTests
     {
         var amount = InputTaxAdjustmentCalculator.Compute(
             InputTaxAdjustmentType.Degrassazione,
-            originalCostChf: 100000m,
+            originalCostChf: 100_000m,
             originalVatRate: 8.10m,
             yearsElapsed: 5,
             isRealEstate: true,

@@ -2,16 +2,21 @@
 // Copyright (c) Fattura Facile. All rights reserved.
 // </copyright>
 
-using AutoMapper;
 using FatturaFacile.Application;
+using FatturaFacile.Application.Abstractions;
+using FatturaFacile.Application.Accounting;
 using FatturaFacile.Domain.Entities;
+using FatturaFacile.Domain.Ledger;
+using FatturaFacile.Domain.Repositories;
 using FatturaFacile.Infrastructure.Persistence;
+using FatturaFacile.Infrastructure.Persistence.Repositories;
 using FatturaFacile.Infrastructure.Repositories;
 using FatturaFacile.Infrastructure.Security;
 using FatturaFacile.Infrastructure.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace FatturaFacile.UnitTests;
 
@@ -46,12 +51,20 @@ internal sealed class GeneralLedgerTestDatabase : IDisposable
             }
         }
 
+        UnitOfWork = new UnitOfWork(Context);
+        DomainUnitOfWork = new ContextDomainUnitOfWork(Context);
+
         ServiceCollection services = new();
         _ = services.AddLogging();
+        _ = services.AddSingleton(Context);
+        _ = services.AddSingleton(DomainUnitOfWork);
+        _ = services.AddSingleton(Mock.Of<ICurrentUserService>());
+        _ = services.AddSingleton(Mock.Of<IDateTimeProvider>(static d => d.UtcNow == DateTime.UtcNow));
+        _ = services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         _ = services.AddApplicationServices();
         provider = services.BuildServiceProvider();
-        Mapper = provider.GetRequiredService<IMapper>();
-        UnitOfWork = new UnitOfWork(Context);
+        Journal = provider.GetRequiredService<DesktopJournal>();
+        LedgerAccounts = provider.GetRequiredService<IRepository<LedgerAccount>>();
 
         Cash = AddAccount("1000", "Cash", "asset", "debit");
         Revenue = AddAccount("3000", "Revenue", "revenue", "credit");
@@ -75,9 +88,19 @@ internal sealed class GeneralLedgerTestDatabase : IDisposable
     public UnitOfWork UnitOfWork { get; }
 
     /// <summary>
-    /// Gets the configured mapper.
+    /// Gets the domain unit of work over the context.
     /// </summary>
-    public IMapper Mapper { get; }
+    public FatturaFacile.Domain.Repositories.IUnitOfWork DomainUnitOfWork { get; }
+
+    /// <summary>
+    /// Gets the desktop journal facade.
+    /// </summary>
+    public DesktopJournal Journal { get; }
+
+    /// <summary>
+    /// Gets the ledger account repository.
+    /// </summary>
+    public FatturaFacile.Domain.Repositories.IRepository<LedgerAccount> LedgerAccounts { get; }
 
     /// <summary>
     /// Gets the cash account (debit normal).
@@ -105,8 +128,11 @@ internal sealed class GeneralLedgerTestDatabase : IDisposable
 
     private ChartOfAccount AddAccount(string code, string name, string type, string normal)
     {
+        LedgerAccount ledgerAccount = new(code, name, type, normal);
+        _ = Context.Set<LedgerAccount>().Add(ledgerAccount);
         ChartOfAccount account = new()
         {
+            Id = ledgerAccount.Id,
             TenantId = Tenant.TenantId,
             Code = code,
             AccountCode = code,
@@ -117,5 +143,24 @@ internal sealed class GeneralLedgerTestDatabase : IDisposable
         };
         _ = Context.Set<ChartOfAccount>().Add(account);
         return account;
+    }
+
+    private sealed class ContextDomainUnitOfWork(FatturaFacileDbContext context) : IUnitOfWork
+    {
+        public bool HasActiveTransaction => context.Database.CurrentTransaction is not null;
+
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+            context.SaveChangesAsync(cancellationToken);
+
+        public async Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+        {
+            // Ownership of the EF transaction is transferred to EfUnitOfWorkTransaction.
+#pragma warning disable IDISP001
+            var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+#pragma warning restore IDISP001
+            return new EfUnitOfWorkTransaction(transaction);
+        }
+
+        public void DiscardChanges() => context.ChangeTracker.Clear();
     }
 }

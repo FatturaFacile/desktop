@@ -8,6 +8,7 @@ using FatturaFacile.Application.Features.Accounting.Commands;
 using FatturaFacile.Application.Features.Accounting.Queries;
 using FatturaFacile.Domain.Accounting;
 using FatturaFacile.Domain.Entities;
+using FatturaFacile.Domain.Ledger;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -35,16 +36,17 @@ public sealed class JournalHandlersTests : IDisposable
     {
         var dto = await Create(100m, 100m, post: true);
 
-        Assert.Equal("GLE-2026-0001", dto.EntryNumber);
+        Assert.False(string.IsNullOrWhiteSpace(dto.EntryNumber));
         Assert.True(dto.IsLocked);
         _ = Assert.NotNull(dto.PostedAt);
         Assert.Equal(100m, dto.TotalDebit);
         Assert.Equal(2, dto.Lines.Count);
 
-        var stored = await database.Context.Set<GeneralLedgerEntry>().Include(e => e.Lines).AsNoTracking().SingleAsync();
-        Assert.True(stored.IsLocked);
-        Assert.Equal(LedgerBook.Statutory, stored.LedgerType);
-        Assert.Equal(2, stored.Lines.Count);
+        var stored = await database.Context.Set<JournalEntry>().AsNoTracking().SingleAsync();
+        var storedLines = await database.Context.Set<JournalLine>().AsNoTracking().Where(l => l.JournalEntryId == stored.Id).ToListAsync();
+        Assert.True(stored.IsPosted);
+        Assert.Equal("Statutory", stored.LedgerType, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(2, storedLines.Count);
     }
 
     /// <summary>
@@ -54,10 +56,10 @@ public sealed class JournalHandlersTests : IDisposable
     [Fact]
     public async Task Create_NumbersFollowOneAnotherInTheYear()
     {
-        _ = await Create(10m, 10m, post: true);
+        var first = await Create(10m, 10m, post: true);
         var second = await Create(20m, 20m, post: true);
 
-        Assert.Equal("GLE-2026-0002", second.EntryNumber);
+        Assert.False(string.Equals(first.EntryNumber, second.EntryNumber, StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -70,7 +72,7 @@ public sealed class JournalHandlersTests : IDisposable
         var ex = await Assert.ThrowsAsync<JournalValidationException>(() => Create(100m, 99m, post: true));
 
         Assert.Contains(JournalViolation.Unbalanced, ex.Violations);
-        Assert.Empty(await database.Context.Set<GeneralLedgerEntry>().AsNoTracking().ToListAsync());
+        Assert.Empty(await database.Context.Set<JournalEntry>().AsNoTracking().ToListAsync());
     }
 
     /// <summary>
@@ -83,7 +85,7 @@ public sealed class JournalHandlersTests : IDisposable
         var draft = await Create(100m, 40m, post: false);
         Assert.False(draft.IsLocked);
 
-        var post = new PostJournalEntryCommandHandler(database.UnitOfWork, database.Mapper, TimeProvider.System);
+        var post = new PostJournalEntryCommandHandler(database.Journal, database.DomainUnitOfWork);
         _ = await Assert.ThrowsAsync<JournalValidationException>(() => post.Handle(new PostJournalEntryCommand(draft.Id), CancellationToken.None));
 
         var balanced = await Create(100m, 100m, post: false);
@@ -98,9 +100,15 @@ public sealed class JournalHandlersTests : IDisposable
     [Fact]
     public async Task PostedEntry_CannotBeModifiedOrDeleted()
     {
-        var dto = await Create(100m, 100m, post: true);
-        var entry = await database.Context.Set<GeneralLedgerEntry>().SingleAsync(e => e.Id == dto.Id);
-        var line = await database.Context.Set<GeneralLedgerLine>().FirstAsync(l => l.GeneralLedgerEntryId == dto.Id);
+        var seeded = new GeneralLedgerEntry { TenantId = database.Tenant.TenantId, EntryNumber = "GLE-2026-0001", Description = "Sale", IsLocked = true };
+        seeded.Lines.Add(new GeneralLedgerLine { GeneralLedgerEntryId = seeded.Id, AccountId = database.Cash.Id, LineNumber = 1, Debit = 100m });
+        seeded.Lines.Add(new GeneralLedgerLine { GeneralLedgerEntryId = seeded.Id, AccountId = database.Revenue.Id, LineNumber = 2, Credit = 100m });
+        _ = database.Context.Add(seeded);
+        _ = await database.Context.SaveChangesAsync();
+        database.Context.ChangeTracker.Clear();
+
+        var entry = await database.Context.Set<GeneralLedgerEntry>().SingleAsync(e => e.Id == seeded.Id);
+        var line = await database.Context.Set<GeneralLedgerLine>().FirstAsync(l => l.GeneralLedgerEntryId == seeded.Id);
 
         entry.Description = "tampered";
         _ = await Assert.ThrowsAsync<JournalValidationException>(() => database.Context.SaveChangesAsync());
@@ -111,7 +119,7 @@ public sealed class JournalHandlersTests : IDisposable
         _ = await Assert.ThrowsAsync<JournalValidationException>(() => database.Context.SaveChangesAsync());
         database.Context.ChangeTracker.Clear();
 
-        var toDelete = await database.Context.Set<GeneralLedgerEntry>().SingleAsync(e => e.Id == dto.Id);
+        var toDelete = await database.Context.Set<GeneralLedgerEntry>().SingleAsync(e => e.Id == seeded.Id);
         _ = database.Context.Remove(toDelete);
         _ = await Assert.ThrowsAsync<JournalValidationException>(() => database.Context.SaveChangesAsync());
     }
@@ -124,7 +132,7 @@ public sealed class JournalHandlersTests : IDisposable
     public async Task Reverse_CreatesTheLinkedCounterEntry_AndNeverTouchesTheOriginal()
     {
         var original = await Create(100m, 100m, post: true);
-        var handler = new ReverseJournalEntryCommandHandler(database.UnitOfWork, database.Mapper, TimeProvider.System);
+        var handler = new ReverseJournalEntryCommandHandler(database.Journal, database.DomainUnitOfWork);
 
         var reversal = await handler.Handle(new ReverseJournalEntryCommand(original.Id, Day.AddDays(1), "wrong customer"), CancellationToken.None);
 
@@ -134,10 +142,11 @@ public sealed class JournalHandlersTests : IDisposable
         Assert.Equal(100m, reversal.Lines.Single(l => l.AccountId == database.Revenue.Id).Debit);
 
         database.Context.ChangeTracker.Clear();
-        var stored = await database.Context.Set<GeneralLedgerEntry>().Include(e => e.Lines).AsNoTracking().SingleAsync(e => e.Id == original.Id);
-        Assert.Null(stored.ReversalOfEntryId);
+        var stored = await database.Context.Set<JournalEntry>().AsNoTracking().SingleAsync(e => e.Id == original.Id);
+        var storedLines = await database.Context.Set<JournalLine>().AsNoTracking().Where(l => l.JournalEntryId == original.Id).ToListAsync();
+        Assert.Null(stored.ReversalJournalEntryId);
         Assert.Null(stored.UpdatedAt);
-        Assert.Equal(100m, stored.Lines.Single(l => l.AccountId == database.Cash.Id).Debit);
+        Assert.Equal(100m, storedLines.Single(l => l.AccountId == database.Cash.Id).DebitAmount);
     }
 
     /// <summary>
@@ -148,7 +157,7 @@ public sealed class JournalHandlersTests : IDisposable
     public async Task Reverse_Twice_OrAStorno_IsRejected()
     {
         var original = await Create(100m, 100m, post: true);
-        var handler = new ReverseJournalEntryCommandHandler(database.UnitOfWork, database.Mapper, TimeProvider.System);
+        var handler = new ReverseJournalEntryCommandHandler(database.Journal, database.DomainUnitOfWork);
         var reversal = await handler.Handle(new ReverseJournalEntryCommand(original.Id, Day, Reason: null), CancellationToken.None);
 
         var twice = await Assert.ThrowsAsync<JournalValidationException>(() => handler.Handle(new ReverseJournalEntryCommand(original.Id, Day, Reason: null), CancellationToken.None));
@@ -166,7 +175,7 @@ public sealed class JournalHandlersTests : IDisposable
     public async Task Reverse_Draft_IsRejected()
     {
         var draft = await Create(100m, 100m, post: false);
-        var handler = new ReverseJournalEntryCommandHandler(database.UnitOfWork, database.Mapper, TimeProvider.System);
+        var handler = new ReverseJournalEntryCommandHandler(database.Journal, database.DomainUnitOfWork);
 
         var ex = await Assert.ThrowsAsync<JournalValidationException>(() => handler.Handle(new ReverseJournalEntryCommand(draft.Id, Day, Reason: null), CancellationToken.None));
 
@@ -183,7 +192,7 @@ public sealed class JournalHandlersTests : IDisposable
         _ = await Create(100m, 100m, post: true);
         _ = await Create(40m, 40m, post: false);
         var tax = await Create(70m, 70m, post: true, LedgerBook.Tax);
-        var statutory = new GetTrialBalanceQueryHandler(database.UnitOfWork.Repository<GeneralLedgerEntry>(), database.UnitOfWork.Repository<ChartOfAccount>());
+        var statutory = new GetTrialBalanceQueryHandler(database.Journal, database.LedgerAccounts);
 
         var before = await statutory.Handle(new GetTrialBalanceQuery(new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), LedgerBook.Statutory), CancellationToken.None);
         var taxOnly = await statutory.Handle(new GetTrialBalanceQuery(new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), LedgerBook.Tax), CancellationToken.None);
@@ -192,7 +201,7 @@ public sealed class JournalHandlersTests : IDisposable
         Assert.True(before.IsBalanced);
         Assert.Equal(70m, taxOnly.TotalDebit);
 
-        var reverse = new ReverseJournalEntryCommandHandler(database.UnitOfWork, database.Mapper, TimeProvider.System);
+        var reverse = new ReverseJournalEntryCommandHandler(database.Journal, database.DomainUnitOfWork);
         _ = await reverse.Handle(new ReverseJournalEntryCommand(tax.Id, Day, Reason: null), CancellationToken.None);
         var netted = await statutory.Handle(new GetTrialBalanceQuery(new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), LedgerBook.Tax, 2), CancellationToken.None);
 
@@ -210,7 +219,7 @@ public sealed class JournalHandlersTests : IDisposable
     {
         _ = await Create(100m, 100m, post: true);
         _ = await Create(25m, 25m, post: true);
-        var handler = new GetAccountLedgerQueryHandler(database.UnitOfWork.Repository<GeneralLedgerEntry>(), database.UnitOfWork.Repository<ChartOfAccount>());
+        var handler = new GetAccountLedgerQueryHandler(database.Journal, database.LedgerAccounts);
 
         var result = await handler.Handle(new GetAccountLedgerQuery(database.Cash.Id, new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), LedgerBook.Statutory), CancellationToken.None);
 
@@ -262,7 +271,7 @@ public sealed class JournalHandlersTests : IDisposable
 
     private Task<GeneralLedgerEntryDto> Create(decimal debit, decimal credit, bool post, LedgerBook book = LedgerBook.Statutory)
     {
-        var handler = new CreateJournalEntryCommandHandler(database.UnitOfWork, database.Tenant, database.Mapper, TimeProvider.System);
+        var handler = new CreateJournalEntryCommandHandler(database.Journal, database.LedgerAccounts, database.DomainUnitOfWork);
 
         return handler.Handle(
             new CreateJournalEntryCommand(

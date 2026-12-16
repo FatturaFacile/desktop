@@ -35,8 +35,8 @@ public sealed class SwissVatCalculatorTests
             ],
             PurchaseLines:
             [
-                new SwissVatPurchaseLineInput(2000m, 162.00m, "400", true),
-                new SwissVatPurchaseLineInput(1000m, 81.00m, "405", true),
+                new SwissVatPurchaseLineInput(2000m, 162.00m),
+                new SwissVatPurchaseLineInput(1000m, 81.00m, AfcBox: "405"),
             ],
             BezugsteuerEntries: [],
             AdjustmentsBox410: 50m,
@@ -115,7 +115,7 @@ public sealed class SwissVatCalculatorTests
             ],
             PurchaseLines:
             [
-                new SwissVatPurchaseLineInput(1000m, 81.00m, "400", true),
+                new SwissVatPurchaseLineInput(1000m, 81.00m),
             ],
             BezugsteuerEntries: [bez],
             SssRatePrimary: 6.20m);
@@ -138,7 +138,7 @@ public sealed class SwissVatCalculatorTests
         Assert.True(SwissVatRateSchedule.IsValidUidMwst("CHE-116.281.710 MWST"));
         Assert.False(SwissVatRateSchedule.IsValidUidMwst("CHE-116.281.711 MWST"));
         Assert.False(SwissVatRateSchedule.IsValidUidMwst("CHE-000.000.000 MWST"));
-        Assert.Equal(12.35m, SwissVatRateSchedule.RoundSwiss(12.33m, true));
-        Assert.Equal(12.30m, SwissVatRateSchedule.RoundSwiss(12.32m, true));
+        Assert.Equal(12.35m, SwissVatRateSchedule.RoundSwiss(12.33m, commercial005: true));
+        Assert.Equal(12.30m, SwissVatRateSchedule.RoundSwiss(12.32m, commercial005: true));
     }
 }

@@ -29,15 +29,15 @@ public sealed class SwissVatQuadraturaTests
                 new SwissVatSaleLineInput(5000m, 8.10m, AfcBox: "303"),
                 new SwissVatSaleLineInput(1000m, 0m, ExemptionType: SwissVatExemptionType.ExemptWithDeduction, AfcBox: "220"),
             ],
-            PurchaseLines: [new SwissVatPurchaseLineInput(1000m, 81m, "400", true)],
+            PurchaseLines: [new SwissVatPurchaseLineInput(1000m, 81m)],
             BezugsteuerEntries: []);
 
         var calc = SwissVatCalculator.Calculate(input);
         var report = SwissVatQuadraturaValidator.Validate(calc, "CHE-116.281.710 MWST", pendingDetectedBezugsteuerCount: 0);
 
         Assert.True(report.Passed);
-        Assert.Equal(0, report.BlockerCount);
-        Assert.Equal(0, report.WarningCount);
+        Assert.Equal(0, report.BlockersCount);
+        Assert.Equal(0, report.WarningsCount);
         Assert.Equal(9, report.Checks.Count);
     }
 
@@ -60,7 +60,7 @@ public sealed class SwissVatQuadraturaTests
         var report = SwissVatQuadraturaValidator.Validate(calc, "invalid-uid", pendingDetectedBezugsteuerCount: 1);
 
         Assert.False(report.Passed);
-        Assert.True(report.BlockerCount >= 1);
-        Assert.Equal(2, report.WarningCount);
+        Assert.True(report.BlockersCount >= 1);
+        Assert.Equal(2, report.WarningsCount);
     }
 }

@@ -5,6 +5,7 @@
 using FatturaFacile.Application.VatCompliance;
 using FatturaFacile.Domain.Entities;
 using FatturaFacile.Domain.Enums;
+using FatturaFacile.Domain.Ledger;
 using Xunit;
 
 namespace FatturaFacile.UnitTests;
@@ -72,11 +73,11 @@ public sealed class VatReconciliationTests
     [Fact]
     public void ErarioAccount_IsRecognisedByCodeAndName()
     {
-        Assert.True(ErarioLedgerReader.IsErarioAccount(new ChartOfAccount { AccountCode = "2200", Name = "x" }));
-        Assert.True(ErarioLedgerReader.IsErarioAccount(new ChartOfAccount { Code = "2200", Name = "x" }));
-        Assert.True(ErarioLedgerReader.IsErarioAccount(new ChartOfAccount { Code = "175", Name = "Erario c/IVA" }));
-        Assert.True(ErarioLedgerReader.IsErarioAccount(new ChartOfAccount { Code = "9", Name = "IVA dovuta" }));
-        Assert.False(ErarioLedgerReader.IsErarioAccount(new ChartOfAccount { Code = "1170", Name = "IVA precedente" }));
+        Assert.True(ErarioLedgerReader.IsErarioAccount(new LedgerAccount("2200", "x", LedgerAccountTypes.Liability, "credit")));
+        Assert.True(ErarioLedgerReader.IsErarioAccount(new LedgerAccount("2200", "IVA", LedgerAccountTypes.Liability, "credit")));
+        Assert.True(ErarioLedgerReader.IsErarioAccount(new LedgerAccount("175", "Erario c/IVA", LedgerAccountTypes.Liability, "credit")));
+        Assert.True(ErarioLedgerReader.IsErarioAccount(new LedgerAccount("9", "IVA dovuta", LedgerAccountTypes.Liability, "credit")));
+        Assert.False(ErarioLedgerReader.IsErarioAccount(new LedgerAccount("1170", "IVA precedente", LedgerAccountTypes.Asset, "debit")));
     }
 
     /// <summary>

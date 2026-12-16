@@ -321,7 +321,7 @@ internal sealed partial class PrimaNotaViewModel : ObservableObject
             return;
         }
 
-        foreach (var key in value.AccountKeys)
+        foreach (var key in value.GetAccountKeys())
         {
             TemplateAccounts.Add(new TemplateAccountInput(key));
         }

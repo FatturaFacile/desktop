@@ -67,7 +67,7 @@ internal sealed partial class CopilotMessageViewModel : ObservableObject
     /// <summary>
     /// Gets the citation chips: regulatory snippets of CH/IT law (kept for offline viewing) and entity links.
     /// </summary>
-    public IReadOnlyList<CopilotCitationViewModel> CitationChips => [.. Citations.Select(c => new CopilotCitationViewModel(c, OpenCitationCommand))];
+    public IReadOnlyList<CopilotCitationViewModel> CitationChips { get; private set; } = [];
 
     /// <summary>
     /// Gets a value indicating whether the message has citations.
@@ -151,6 +151,7 @@ internal sealed partial class CopilotMessageViewModel : ObservableObject
 
     partial void OnCitationsChanged(IReadOnlyList<CopilotCitation> value)
     {
+        CitationChips = [.. value.Select(c => new CopilotCitationViewModel(c, OpenCitationCommand))];
         OnPropertyChanged(nameof(CitationChips));
         OnPropertyChanged(nameof(HasCitations));
     }
