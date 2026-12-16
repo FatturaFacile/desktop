@@ -14,9 +14,9 @@
   </ItemGroup>
 
   <ItemGroup>
-      <PackageReference Include="FatturaFacile.Domain" Version="*" />
-      <PackageReference Include="FatturaFacile.Application" Version="*" />
-      <PackageReference Include="FatturaFacile.Infrastructure" Version="*" />
+      <PackageReference Include="FatturaFacile.Domain" Version="1.0.1-preview.45" />
+      <PackageReference Include="FatturaFacile.Application" Version="1.0.1-preview.45" />
+      <PackageReference Include="FatturaFacile.Infrastructure" Version="1.0.1-preview.45" />
 
     <PackageReference Include="coverlet.collector" Version="10.1.1">
       <PrivateAssets>all</PrivateAssets>
@@ -26,28 +26,28 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="Moq" Version="4.21.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.0" />
-    <PackageReference Update="Microsoft.Extensions.StaticAnalysis" Version="11.0.1">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
+    <PackageReference Update="Microsoft.Extensions.StaticAnalysis" Version="11.1.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Update="SonarAnalyzer.CSharp" Version="10.37.0.15768" />
+    <PackageReference Update="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Update="Meziantou.Analyzer" Version="3.0.342">
+    <PackageReference Update="Meziantou.Analyzer" Version="3.0.357">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Update="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.100" />
-    <PackageReference Update="StyleCop.Analyzers" Version="1.4.26-beta">
+    <PackageReference Update="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.101" />
+    <PackageReference Update="StyleCop.Analyzers" Version="1.4.47-beta">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
