@@ -26,10 +26,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="FatturaFacile.Domain" Version="1.0.1-preview.45" />
-        <PackageReference Include="FatturaFacile.Application" Version="1.0.1-preview.45" />
-        <PackageReference Include="FatturaFacile.Infrastructure" Version="1.0.1-preview.45" />
-        <PackageReference Include="FatturaFacile.Infrastructure.Desktop" Version="1.0.1-preview.45" />
+        <PackageReference Include="FatturaFacile.Domain" Version="1.0.1-preview.80" />
+        <PackageReference Include="FatturaFacile.Application" Version="1.0.1-preview.80" />
+        <PackageReference Include="FatturaFacile.Infrastructure" Version="1.0.1-preview.80" />
+        <PackageReference Include="FatturaFacile.Infrastructure.Desktop" Version="1.0.1-preview.80" />
 
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
@@ -74,7 +74,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Update="Meziantou.Analyzer" Version="3.0.357">
+        <PackageReference Update="Meziantou.Analyzer" Version="3.0.359">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
