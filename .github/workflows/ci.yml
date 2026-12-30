@@ -46,6 +46,21 @@ jobs:
                     --results-directory TestResults `
                     --logger trx
 
+            - name: Require 90% line and branch coverage
+              shell: pwsh
+              run: |
+                  $reports = Get-ChildItem TestResults -Recurse -Filter coverage.cobertura.xml
+                  if (-not $reports) { throw 'No coverage report found' }
+                  $totals = @{ 'lines-covered' = 0; 'lines-valid' = 0; 'branches-covered' = 0; 'branches-valid' = 0 }
+                  foreach ($report in $reports) {
+                      $xml = [xml](Get-Content $report.FullName -Raw)
+                      foreach ($name in @($totals.Keys)) { $totals[$name] += [int]$xml.coverage.$name }
+                  }
+                  $line = 100 * $totals['lines-covered'] / [Math]::Max(1, $totals['lines-valid'])
+                  $branch = 100 * $totals['branches-covered'] / [Math]::Max(1, $totals['branches-valid'])
+                  "coverage: line {0:N2}%, branch {1:N2}% (minimum 90%)" -f $line, $branch
+                  if ($line -lt 90 -or $branch -lt 90) { throw 'Coverage is below 90%' }
+
             - name: Upload TRX Results
               uses: actions/upload-artifact@v7
               if: always()
